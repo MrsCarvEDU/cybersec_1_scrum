@@ -1,0 +1,1615 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cybersecurity 1 | Student Scrum Board & Teacher Portal</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #0f172a; /* Slate 900 */
+            color: #f8fafc;
+        }
+        .mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: rgba(30, 41, 59, 0.5);
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #475569;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #64748b;
+        }
+        .task-card {
+            transition: transform 0.15s ease, box-shadow 0.15s ease, opacity 0.15s ease;
+            touch-action: none;
+        }
+        .task-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.4), 0 4px 6px -2px rgba(0, 0, 0, 0.2);
+        }
+        .task-card.dragging {
+            opacity: 0.4;
+            transform: scale(0.98);
+        }
+        .kanban-col.drag-over {
+            background-color: rgba(30, 41, 59, 0.9);
+            border-color: #38bdf8;
+            box-shadow: inset 0 0 15px rgba(56, 189, 248, 0.15);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+    <!-- Toast Notification Banner (Replaces alert) -->
+    <div id="toast-container" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- Top Navigation / Header -->
+    <header class="bg-slate-900/95 border-b border-slate-800 sticky top-0 z-30 backdrop-blur-md">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5">
+            <div class="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4">
+                
+                <!-- Brand & Active Profile -->
+                <div class="flex items-center justify-between gap-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                            <i class="fa-solid fa-shield-halved text-xl"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-center gap-2">
+                                <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">Cybersecurity 1</h1>
+                                <span id="sync-badge" class="px-2 py-0.5 text-[11px] font-medium rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                                    Cloud Synced
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2 mt-0.5">
+                                <span id="active-user-badge" class="text-xs text-slate-400 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-user-astronaut text-cyan-400"></i>
+                                    <span id="student-name-display" class="text-slate-200 font-medium">Not signed in</span>
+                                </span>
+                                <button id="btn-google-signin" onclick="signInWithGoogle()" class="hidden text-[11px] bg-white hover:bg-slate-100 text-slate-900 font-semibold px-2.5 py-0.5 rounded flex items-center gap-1.5 shadow-sm transition">
+                                    <i class="fa-brands fa-google text-cyan-600"></i> Sign in with Google
+                                </button>
+                                <button id="btn-google-signout" onclick="signOutGoogle()" class="hidden text-[11px] text-slate-400 hover:text-rose-400 underline ml-1">Sign Out</button>
+                                <button id="btn-edit-name" onclick="openProfileModal()" class="text-[11px] text-cyan-400 hover:text-cyan-300 underline ml-1">Edit Name</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Mode Switcher (Student View vs Teacher Portal) -->
+                    <div class="flex lg:hidden bg-slate-800 p-1 rounded-lg border border-slate-700">
+                        <button onclick="switchAppMode('student')" id="mobile-btn-student" class="px-2.5 py-1 text-xs font-semibold rounded-md bg-cyan-600 text-white">My Board</button>
+                        <button onclick="requestTeacherAccess()" id="mobile-btn-teacher" class="px-2.5 py-1 text-xs font-semibold rounded-md text-slate-400 hover:text-white flex items-center gap-1"><i class="fa-solid fa-lock text-[10px]"></i> Teacher</button>
+                    </div>
+                </div>
+
+                <!-- Right Controls: Mode Switcher & Unit Filter -->
+                <div class="flex flex-wrap items-center gap-3">
+                    <!-- Desktop Role Switcher -->
+                    <div class="hidden lg:flex bg-slate-800/90 p-1 rounded-lg border border-slate-700">
+                        <button onclick="switchAppMode('student')" id="btn-mode-student" class="px-3 py-1.5 text-xs font-semibold rounded-md bg-cyan-600 text-white transition flex items-center gap-1.5">
+                            <i class="fa-solid fa-columns"></i> Student Board
+                        </button>
+                        <button onclick="requestTeacherAccess()" id="btn-mode-teacher" class="px-3 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition flex items-center gap-1.5">
+                            <i id="teacher-lock-icon" class="fa-solid fa-lock"></i> Teacher Portal
+                        </button>
+                    </div>
+
+                    <!-- Unit Dropdown Filter (Shared across Student & Teacher Views) -->
+                    <div class="flex items-center gap-2 bg-slate-800/80 p-1.5 rounded-lg border border-slate-700 flex-1 sm:flex-initial">
+                        <label for="unit-selector" class="text-xs font-semibold uppercase tracking-wider text-slate-400 pl-2">
+                            <i class="fa-solid fa-layer-group mr-1 text-cyan-400"></i>Unit:
+                        </label>
+                        <select id="unit-selector" class="bg-slate-900 text-slate-100 text-sm rounded-md px-3 py-1.5 border border-slate-700 focus:outline-none focus:border-cyan-500 cursor-pointer flex-1 sm:w-64">
+                            <!-- Populated dynamically from master curriculum -->
+                        </select>
+                    </div>
+
+                    <!-- Student-Only Action Controls -->
+                    <div id="student-header-controls" class="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-start">
+                        <!-- Overall Unit Progress Bar -->
+                        <div class="flex items-center gap-2.5 bg-slate-800/50 px-3 py-2 rounded-lg border border-slate-700/70">
+                            <div class="text-xs text-slate-400 font-medium hidden sm:block">Progress</div>
+                            <div class="w-20 sm:w-28 bg-slate-700 rounded-full h-2.5 overflow-hidden">
+                                <div id="progress-bar" class="bg-gradient-to-r from-cyan-500 to-emerald-400 h-2.5 rounded-full transition-all duration-300" style="width: 0%"></div>
+                            </div>
+                            <span id="progress-text" class="text-xs font-bold mono text-emerald-400">0%</span>
+                        </div>
+
+                        <!-- Add Custom Task Button -->
+                        <button onclick="openNewTaskModal()" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs sm:text-sm font-medium px-3.5 py-2 rounded-lg transition-colors flex items-center gap-1.5 shadow-lg shadow-cyan-900/20">
+                            <i class="fa-solid fa-plus"></i>
+                            <span>Add Note/Task</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1: STUDENT KANBAN BOARD                                          -->
+    <!-- ===================================================================== -->
+    <main id="student-view" class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Google Sign-In Prompt Banner (Shown when user is not yet signed in with Google) -->
+        <div id="google-login-banner" class="hidden mb-6 bg-gradient-to-r from-slate-800 to-slate-900 border border-cyan-500/40 rounded-2xl p-6 text-center shadow-xl">
+            <div class="w-12 h-12 rounded-xl bg-cyan-500/10 border border-cyan-500/30 flex items-center justify-center text-cyan-400 mx-auto mb-3">
+                <i class="fa-brands fa-google text-2xl"></i>
+            </div>
+            <h2 class="text-lg font-bold text-white mb-1">Sign in with your School Google Account</h2>
+            <p class="text-xs text-slate-400 max-w-md mx-auto mb-4">Sign in once to automatically load your personal Cybersecurity 1 Scrum Board and sync your progress across any device.</p>
+            <button onclick="signInWithGoogle()" class="inline-flex items-center gap-2.5 bg-white hover:bg-slate-100 text-slate-900 font-semibold text-sm px-5 py-2.5 rounded-xl shadow-lg transition">
+                <i class="fa-brands fa-google text-cyan-600 text-base"></i>
+                <span>Continue with Google</span>
+            </button>
+        </div>
+
+        <!-- Teacher Inspection Banner (Shown only when teacher inspects a student's board) -->
+        <div id="teacher-inspect-banner" class="hidden mb-5 bg-indigo-950/80 border border-indigo-500/40 rounded-xl p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <span class="px-2.5 py-1 rounded-md bg-indigo-500/20 text-indigo-300 text-xs font-bold uppercase tracking-wider border border-indigo-500/30">
+                    <i class="fa-solid fa-eye mr-1"></i> Inspecting Student
+                </span>
+                <span class="text-sm text-slate-200">Viewing board for <strong id="inspect-student-name" class="text-white">Student</strong> <span id="inspect-student-id" class="text-xs mono text-slate-400 ml-1"></span></span>
+            </div>
+            <button onclick="exitStudentInspection()" class="bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold px-3.5 py-2 rounded-lg transition self-start sm:self-auto">
+                <i class="fa-solid fa-arrow-left mr-1"></i> Back to Teacher Dashboard
+            </button>
+        </div>
+
+        <!-- Unit Banner Info -->
+        <div id="unit-banner" class="mb-6 bg-slate-800/40 border border-slate-800 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div>
+                <h2 id="banner-title" class="text-base font-semibold text-cyan-300">Loading Unit...</h2>
+                <p id="banner-desc" class="text-xs text-slate-400 mt-0.5"></p>
+            </div>
+            <div class="text-xs text-slate-400 flex items-center gap-2">
+                <i class="fa-solid fa-cloud-arrow-up text-cyan-500"></i>
+                <span>Changes auto-save to your personal student board.</span>
+            </div>
+        </div>
+
+        <!-- 4-Column Board Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5 items-start">
+            
+            <!-- Column 1: Backlog -->
+            <div class="kanban-col bg-slate-800/40 border border-slate-800 rounded-xl flex flex-col max-h-[75vh]" data-status="backlog">
+                <div class="p-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-800/60 rounded-t-xl">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                        <h3 class="font-semibold text-sm text-slate-200">Backlog</h3>
+                    </div>
+                    <span id="count-backlog" class="text-xs font-semibold mono bg-slate-700/80 text-slate-300 px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div id="col-backlog" class="p-3 flex-1 overflow-y-auto space-y-3 min-h-[250px]"></div>
+            </div>
+
+            <!-- Column 2: In Progress -->
+            <div class="kanban-col bg-slate-800/40 border border-slate-800 rounded-xl flex flex-col max-h-[75vh]" data-status="in-progress">
+                <div class="p-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-800/60 rounded-t-xl">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-amber-400 animate-pulse"></span>
+                        <h3 class="font-semibold text-sm text-slate-200">In Progress</h3>
+                    </div>
+                    <span id="count-in-progress" class="text-xs font-semibold mono bg-amber-500/20 text-amber-300 px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div id="col-in-progress" class="p-3 flex-1 overflow-y-auto space-y-3 min-h-[250px]"></div>
+            </div>
+
+            <!-- Column 3: Ready for Review -->
+            <div class="kanban-col bg-slate-800/40 border border-slate-800 rounded-xl flex flex-col max-h-[75vh]" data-status="review">
+                <div class="p-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-800/60 rounded-t-xl">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-purple-400"></span>
+                        <h3 class="font-semibold text-sm text-slate-200">Ready for Review</h3>
+                    </div>
+                    <span id="count-review" class="text-xs font-semibold mono bg-purple-500/20 text-purple-300 px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div id="col-review" class="p-3 flex-1 overflow-y-auto space-y-3 min-h-[250px]"></div>
+            </div>
+
+            <!-- Column 4: Complete -->
+            <div class="kanban-col bg-slate-800/40 border border-slate-800 rounded-xl flex flex-col max-h-[75vh]" data-status="complete">
+                <div class="p-3.5 border-b border-slate-800 flex items-center justify-between bg-slate-800/60 rounded-t-xl">
+                    <div class="flex items-center gap-2">
+                        <span class="w-2.5 h-2.5 rounded-full bg-emerald-400"></span>
+                        <h3 class="font-semibold text-sm text-slate-200">Complete</h3>
+                    </div>
+                    <span id="count-complete" class="text-xs font-semibold mono bg-emerald-500/20 text-emerald-300 px-2 py-0.5 rounded-full">0</span>
+                </div>
+                <div id="col-complete" class="p-3 flex-1 overflow-y-auto space-y-3 min-h-[250px]"></div>
+            </div>
+
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: TEACHER DASHBOARD & CURRICULUM MANAGER                        -->
+    <!-- ===================================================================== -->
+    <section id="teacher-view" class="hidden flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- Teacher Sub-Navigation Tabs -->
+        <div class="flex flex-wrap items-center justify-between gap-4 mb-6 border-b border-slate-800 pb-4">
+            <div class="flex items-center gap-2">
+                <button onclick="switchTeacherTab('roster')" id="tab-teacher-roster" class="px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-600 text-white transition flex items-center gap-2">
+                    <i class="fa-solid fa-users-viewfinder"></i> Class Progress & Review Queue
+                </button>
+                <button onclick="switchTeacherTab('curriculum')" id="tab-teacher-curriculum" class="px-4 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 hover:text-white transition flex items-center gap-2">
+                    <i class="fa-solid fa-book-medical"></i> Curriculum Manager (Add/Edit Units)
+                </button>
+            </div>
+            <div class="text-xs text-slate-400 flex items-center gap-2 bg-slate-800/60 px-3 py-1.5 rounded-lg border border-slate-700/70">
+                <i class="fa-solid fa-id-badge text-cyan-400"></i>
+                <span>Your Session ID: <code id="display-own-uid" class="mono text-slate-200 select-all">loading...</code></span>
+            </div>
+        </div>
+
+        <!-- SUB-TAB A: LIVE STUDENT ROSTER & REVIEW QUEUE -->
+        <div id="teacher-roster-panel" class="space-y-6">
+            <!-- Summary KPIs -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-4">
+                    <div class="text-xs font-medium text-slate-400 uppercase tracking-wider">Active Student Boards</div>
+                    <div id="kpi-total-students" class="text-2xl font-bold text-white mt-1">0</div>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-4">
+                    <div class="text-xs font-medium text-purple-400 uppercase tracking-wider">Items Ready for Review</div>
+                    <div id="kpi-review-count" class="text-2xl font-bold text-purple-300 mt-1">0</div>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-4">
+                    <div class="text-xs font-medium text-amber-400 uppercase tracking-wider">Currently In Progress</div>
+                    <div id="kpi-progress-count" class="text-2xl font-bold text-amber-300 mt-1">0</div>
+                </div>
+                <div class="bg-slate-800/50 border border-slate-700/80 rounded-xl p-4">
+                    <div class="text-xs font-medium text-emerald-400 uppercase tracking-wider">Avg Unit Completion</div>
+                    <div id="kpi-avg-completion" class="text-2xl font-bold text-emerald-300 mt-1">0%</div>
+                </div>
+            </div>
+
+            <!-- Review Queue Alert Box -->
+            <div id="review-queue-box" class="bg-purple-950/30 border border-purple-500/30 rounded-xl p-5">
+                <div class="flex items-center justify-between mb-3">
+                    <h3 class="text-sm font-bold text-purple-300 flex items-center gap-2">
+                        <i class="fa-solid fa-bell"></i> Needs Teacher Review (Selected Unit)
+                    </h3>
+                    <span class="text-xs text-slate-400">Click an item to inspect student's board & leave feedback</span>
+                </div>
+                <div id="review-queue-list" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <!-- Review cards injected here -->
+                </div>
+            </div>
+
+            <!-- Student Roster Table -->
+            <div class="bg-slate-800/40 border border-slate-800 rounded-xl overflow-hidden">
+                <div class="p-4 border-b border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                    <h3 class="font-bold text-white text-base">Student Boards Overview</h3>
+                    <p class="text-xs text-slate-400">Each student who opens the app automatically gets their own isolated board.</p>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-800/80 text-xs uppercase text-slate-400 border-b border-slate-700">
+                                <th class="py-3 px-4">Student Name & ID</th>
+                                <th class="py-3 px-4">Backlog</th>
+                                <th class="py-3 px-4">In Progress</th>
+                                <th class="py-3 px-4">Ready for Review</th>
+                                <th class="py-3 px-4">Complete</th>
+                                <th class="py-3 px-4">Unit Progress</th>
+                                <th class="py-3 px-4 text-right">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teacher-roster-tbody" class="divide-y divide-slate-800 text-sm">
+                            <!-- Rows injected dynamically -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- SUB-TAB B: CURRICULUM MANAGER (ADD / EDIT UNITS & ASSIGNMENTS) -->
+        <div id="teacher-curriculum-panel" class="hidden grid grid-cols-1 lg:grid-cols-3 gap-6">
+            
+            <!-- Left Column: Add New Unit & Add Assignment Forms -->
+            <div class="space-y-6">
+                <!-- Create New Unit Card -->
+                <div class="bg-slate-800/50 border border-slate-700 rounded-xl p-5">
+                    <h3 class="text-base font-bold text-white mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-folder-plus text-cyan-400"></i> Create New Unit
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-4">Add Unit 3, Unit 4, etc. It will immediately appear in all student dropdowns.</p>
+                    <form onsubmit="handleAddUnit(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Unit Title</label>
+                            <input type="text" id="admin-unit-title" required placeholder="e.g., Unit 3 - Cryptography & Encryption" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Unit Overview / Summary</label>
+                            <textarea id="admin-unit-desc" rows="2" required placeholder="Brief summary of topics covered in this unit..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
+                        </div>
+                        <button type="submit" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-semibold py-2 rounded-lg transition">
+                            Publish New Unit
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Add Assignment to Existing Unit Card -->
+                <div class="bg-slate-800/50 border border-slate-700 rounded-xl p-5">
+                    <h3 class="text-base font-bold text-white mb-1 flex items-center gap-2">
+                        <i class="fa-solid fa-file-circle-plus text-emerald-400"></i> Add Assignment to Unit
+                    </h3>
+                    <p class="text-xs text-slate-400 mb-4">New assignments automatically sync into every student's Backlog without overwriting their existing progress.</p>
+                    <form onsubmit="handleAddCurriculumTask(event)" class="space-y-3">
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Target Unit</label>
+                            <select id="admin-task-unit" required class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"></select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Section #</label>
+                                <input type="text" id="admin-task-section" required placeholder="e.g., 3.1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Type</label>
+                                <select id="admin-task-type" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                                    <option value="Activity">Activity</option>
+                                    <option value="Lab">Lab</option>
+                                    <option value="Project">Project</option>
+                                    <option value="Classwork">Classwork</option>
+                                    <option value="Quiz">Quiz</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Assignment Title</label>
+                            <input type="text" id="admin-task-title" required placeholder="e.g., Lab 3.1.1: Caesar Cipher Decoding" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-medium text-slate-300 mb-1">Instructions / Description</label>
+                            <textarea id="admin-task-desc" rows="2" required placeholder="Describe what students need to complete..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Resource URL (Optional)</label>
+                                <input type="url" id="admin-task-link" placeholder="https://..." class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-300 mb-1">Link Label (Optional)</label>
+                                <input type="text" id="admin-task-link-text" placeholder="e.g., Open CyberChef" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold py-2 rounded-lg transition">
+                            Push Assignment to All Students
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Right 2 Columns: Live Master Curriculum Inspector -->
+            <div class="lg:col-span-2 bg-slate-800/40 border border-slate-800 rounded-xl p-5 flex flex-col">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-4 border-b border-slate-800 mb-4">
+                    <div>
+                        <h3 class="text-base font-bold text-white">Master Curriculum Template</h3>
+                        <p class="text-xs text-slate-400">Currently showing assignments for the selected unit in the top dropdown.</p>
+                    </div>
+                    <button onclick="resetToDefaultCurriculum()" class="text-xs text-slate-400 hover:text-rose-400 underline self-start sm:self-auto">
+                        Restore Original Course Defaults
+                    </button>
+                </div>
+                <div id="admin-curriculum-list" class="space-y-3 overflow-y-auto max-h-[65vh] pr-1">
+                    <!-- Master tasks listed here with delete option -->
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- MODALS                                                                -->
+    <!-- ===================================================================== -->
+
+    <!-- Task Detail, Feedback & Move Modal -->
+    <div id="task-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-lg w-full p-6 shadow-2xl transform transition-all">
+            <div class="flex items-start justify-between gap-4 mb-4">
+                <div>
+                    <div class="flex items-center gap-2 mb-1">
+                        <span id="modal-section" class="text-xs font-bold mono px-2 py-0.5 rounded bg-slate-800 text-cyan-400 border border-slate-700">Section 1.1</span>
+                        <span id="modal-type" class="text-xs font-medium px-2 py-0.5 rounded bg-indigo-500/20 text-indigo-300">Activity</span>
+                    </div>
+                    <h3 id="modal-title" class="text-lg font-bold text-white">Assignment Title</h3>
+                </div>
+                <button onclick="closeTaskModal()" class="text-slate-400 hover:text-white p-1">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            
+            <p id="modal-desc" class="text-sm text-slate-300 leading-relaxed mb-4 bg-slate-800/50 p-3.5 rounded-lg border border-slate-800">
+                Description goes here.
+            </p>
+
+            <!-- Resource Link if applicable -->
+            <div id="modal-link-container" class="mb-4 hidden">
+                <a id="modal-link" href="#" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-2 text-xs font-medium text-cyan-400 hover:text-cyan-300 bg-cyan-950/50 border border-cyan-800/50 px-3 py-2 rounded-lg transition-colors">
+                    <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                    <span id="modal-link-text">Open Tool / Resource</span>
+                </a>
+            </div>
+
+            <!-- Student Notes Input -->
+            <div class="mb-4">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">Student Notes / Submission Link</label>
+                <textarea id="modal-notes" rows="2" class="w-full bg-slate-800 border border-slate-700 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-cyan-500" placeholder="Add notes, partner name, or link to your completed doc..."></textarea>
+            </div>
+
+            <!-- Teacher Feedback Input -->
+            <div class="mb-5">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-purple-400 mb-1.5">
+                    <i class="fa-solid fa-chalkboard-user mr-1"></i> Teacher Feedback / Check-off Note
+                </label>
+                <textarea id="modal-feedback" rows="2" class="w-full bg-slate-800 border border-purple-500/30 rounded-lg p-2.5 text-sm text-slate-200 focus:outline-none focus:border-purple-500" placeholder="Instructor comments or sign-off notes..."></textarea>
+            </div>
+
+            <!-- Status Quick-Mover -->
+            <div class="mb-6">
+                <label class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">Move Card Column</label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                    <button type="button" onclick="moveTaskFromModal('backlog')" class="text-xs py-2 px-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-slate-300 font-medium transition">Backlog</button>
+                    <button type="button" onclick="moveTaskFromModal('in-progress')" class="text-xs py-2 px-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-amber-300 font-medium transition">In Progress</button>
+                    <button type="button" onclick="moveTaskFromModal('review')" class="text-xs py-2 px-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-purple-300 font-medium transition">Review</button>
+                    <button type="button" onclick="moveTaskFromModal('complete')" class="text-xs py-2 px-2 rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 text-emerald-300 font-medium transition">Complete</button>
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-3 border-t border-slate-800">
+                <button onclick="saveTaskModalDetails()" class="bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium px-4 py-2 rounded-lg transition">Save & Close</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Add Custom Student Task Modal -->
+    <div id="new-task-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white">Add Personal Study Task</h3>
+                <button onclick="closeNewTaskModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form id="new-task-form" onsubmit="handleCreatePersonalTask(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Task Title</label>
+                    <input type="text" id="new-task-title" required placeholder="e.g., Study CIA Triad Flashcards" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Unit</label>
+                        <select id="new-task-unit" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"></select>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-medium text-slate-400 mb-1">Type</label>
+                        <select id="new-task-type" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                            <option value="Study">Study / Review</option>
+                            <option value="Extension">Extension</option>
+                            <option value="Activity">Activity</option>
+                        </select>
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Details</label>
+                    <textarea id="new-task-desc" rows="2" placeholder="What do you need to accomplish?" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500"></textarea>
+                </div>
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closeNewTaskModal()" class="px-4 py-2 text-sm text-slate-400 hover:text-white">Cancel</button>
+                    <button type="submit" class="bg-cyan-600 hover:bg-cyan-500 text-white text-sm font-medium px-4 py-2 rounded-lg">Add to Backlog</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Student Profile Name Modal -->
+    <div id="profile-modal" class="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <h3 class="text-lg font-bold text-white mb-1">Student Board Profile</h3>
+            <p class="text-xs text-slate-400 mb-4">Enter your full name so your teacher can identify your board on the class dashboard.</p>
+            <form onsubmit="handleSaveProfileName(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Display Name</label>
+                    <input type="text" id="profile-name-input" required placeholder="e.g., Jordan Taylor" class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2 text-sm text-white focus:outline-none focus:border-cyan-500">
+                </div>
+                <div class="flex justify-end gap-2">
+                    <button type="button" onclick="closeProfileModal()" class="px-3 py-2 text-xs text-slate-400 hover:text-white">Cancel</button>
+                    <button type="submit" class="bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-semibold px-4 py-2 rounded-lg">Save Name</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Teacher PIN Verification Modal -->
+    <div id="teacher-pin-modal" class="fixed inset-0 bg-slate-950/85 backdrop-blur-sm z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 mb-2">
+                <div class="w-9 h-9 rounded-lg bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400">
+                    <i class="fa-solid fa-key"></i>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-white">Teacher Portal Access</h3>
+                    <p class="text-xs text-slate-400">Enter instructor PIN to unlock dashboard.</p>
+                </div>
+            </div>
+            <form onsubmit="verifyTeacherPin(event)" class="space-y-4 mt-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-300 mb-1">Instructor PIN / Password</label>
+                    <input type="password" id="teacher-pin-input" required placeholder="Enter PIN..." class="w-full bg-slate-800 border border-slate-700 rounded-lg px-3 py-2.5 text-sm text-white tracking-widest focus:outline-none focus:border-amber-500">
+                    <p id="teacher-pin-error" class="hidden text-xs text-rose-400 mt-1.5"><i class="fa-solid fa-circle-exclamation mr-1"></i>Incorrect PIN. Please try again.</p>
+                </div>
+                <div class="flex justify-end gap-2 pt-1">
+                    <button type="button" onclick="closeTeacherPinModal()" class="px-3 py-2 text-xs text-slate-400 hover:text-white">Cancel</button>
+                    <button type="submit" class="bg-amber-600 hover:bg-amber-500 text-white text-xs font-semibold px-4 py-2 rounded-lg transition">Unlock Portal</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Firebase SDK & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, GoogleAuthProvider, signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, doc, getDoc, setDoc, onSnapshot, collection } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // =====================================================================
+        // 0. TEACHER PORTAL SECURITY CONFIG (Change this PIN before going live!)
+        // =====================================================================
+        const TEACHER_PIN = "2026";
+        let isTeacherAuthenticated = false;
+
+        // =====================================================================
+        // 1. DEFAULT MASTER CURRICULUM (Seeded from your attached Lesson Plans)
+        // =====================================================================
+        const DEFAULT_CURRICULUM = {
+            units: {
+                unit1: {
+                    id: "unit1",
+                    order: 1,
+                    title: "Unit 1: Foundations and Threats",
+                    desc: "Covers Ethics, CIA Triad, Authentication, Malware Types, Virtualization, and Linux CLI."
+                },
+                unit2: {
+                    id: "unit2",
+                    order: 2,
+                    title: "Unit 2: Human Factor",
+                    desc: "Covers Social Engineering techniques, Phishing analysis, OSINT reconnaissance, and Risk Mitigation."
+                },
+                unit3: {
+                    id: "unit3",
+                    order: 3,
+                    title: "Unit 3: Data Safety & Best Practices",
+                    desc: "Covers System Vulnerabilities (CVE), System Hardening, Least Privilege, Backups, and IoT Threat Modeling."
+                },
+                unit4: {
+                    id: "unit4",
+                    order: 4,
+                    title: "Unit 4: Cryptography & Linux",
+                    desc: "Covers Binary/Hexadecimal encoding, Ciphers, Steganography, Advanced Linux CLI/Scripting, and Privacy vs. Security."
+                },
+                unit5: {
+                    id: "unit5",
+                    order: 5,
+                    title: "Unit 5: Devices & Networks",
+                    desc: "Covers PC Hardware Components, LAN/WAN Architecture, MAC/IP/ARP Naming, Protocols, and Wireshark Packet Analysis."
+                },
+                unit6: {
+                    id: "unit6",
+                    order: 6,
+                    title: "Unit 6: Law & Ethics",
+                    desc: "Covers Cybercrime Laws (CFAA), Digital Ethics, Governance, and Real-World Legal Consequences."
+                },
+                unit7: {
+                    id: "unit7",
+                    order: 7,
+                    title: "Unit 7: Reconnaissance",
+                    desc: "Covers Passive & Active Reconnaissance, Google Dorking, WHOIS/NsLookup, Subnetting, and Nmap Network Scanning."
+                },
+                unit8: {
+                    id: "unit8",
+                    order: 8,
+                    title: "Unit 8: Network & System Threats",
+                    desc: "Covers Networking CLI, DoS/DDoS Attacks, Spoofing/AiTM, Wireless/VPN Security, Pentesting/Exploits, and Cyberweapons."
+                },
+                unit9: {
+                    id: "unit9",
+                    order: 9,
+                    title: "Unit 9: Online Threats",
+                    desc: "Covers Client/Server Web Concepts, Developer Tools, Cookies/Session Hijacking, Command Injection, XSS, and SQL Injection."
+                },
+                unit10: {
+                    id: "unit10",
+                    order: 10,
+                    title: "Unit 10: Encryption Security Tools",
+                    desc: "Covers Symmetric (AES) & Asymmetric (RSA) Encryption, Key Exchange, Digital Certificates, and SSL/TLS Web Security."
+                }
+            },
+            tasks: [
+                // Unit 1
+                { id: "u1-01", unit: "unit1", section: "0.1", title: "Course Objectives Ranking", type: "Classwork", desc: "Rank course objectives (5 = most interested, 1 = least interested) on the handout and submit for instructor review." },
+                { id: "u1-02", unit: "unit1", section: "0.1", title: "Group Code of Behavior & Ethics Agreement", type: "Activity", desc: "Collaborate in groups of 3-4 to draft a Cybersecurity Code of Behavior, then review and sign the official course Ethics Agreement." },
+                { id: "u1-03", unit: "unit1", section: "1.1", title: "Activity 1.1.1: CIA Triad Scenarios & Card Game", type: "Activity", desc: "Identify Confidentiality, Integrity, and Availability characteristics and the 3 states of data (at rest, in transit, in use) across 9 scenarios." },
+                { id: "u1-04", unit: "unit1", section: "1.1", title: "Activity 1.1.2: Safe Password Poster & Strength Test", type: "Activity", desc: "Test password entropy criteria online (do not use real passwords!) and design a Safe Password best-practices poster.", link: "https://cyber.org/find-curricula/test-strength-your-passwords", linkText: "CYBER.ORG Password Strength Tester" },
+                { id: "u1-05", unit: "unit1", section: "1.1", title: "Activity 1.1.3: 'Are You at Risk?' Self-Assessment", type: "Classwork", desc: "Reflect on credential reuse across online accounts and evaluate vulnerability to Dictionary, Password Spraying, and Credential Stuffing attacks." },
+                { id: "u1-06", unit: "unit1", section: "1.1", title: "Activity 1.1.4: Hashing & Salts with CyberChef", type: "Lab", desc: "Use CyberChef to demonstrate one-way hashing and prove how adding a cryptographic 'salt' defeats Rainbow Table attacks. Complete NIST guidelines worksheet.", link: "https://gchq.github.io/CyberChef", linkText: "Launch CyberChef" },
+                { id: "u1-07", unit: "unit1", section: "1.1", title: "Project 1.1.5: Which Authentication? Client Report", type: "Project", desc: "Multi-day group project: Recommend authentication methods (MFA, Smart Cards, Biometrics) for physical/digital assets in a Client Recommendation Report." },
+                { id: "u1-08", unit: "unit1", section: "1.2", title: "Project 1.2.1: Historic Malware Research & Speed Rotation", type: "Project", desc: "Research an assigned historic malware (e.g., WannaCry, Brain), prepare summary notes, and present in small-group speed rotations." },
+                { id: "u1-09", unit: "unit1", section: "1.3", title: "Lab 1.3.1: Cyber Range VM Access", type: "Lab", desc: "Log into the CYBER.ORG Cyber Range, boot the Kali Linux virtual machine, and verify environment access.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u1-10", unit: "unit1", section: "1.3", title: "Lab 1.3.2: Terminus Linux CLI Adventure (Part 1)", type: "Lab", desc: "Navigate the browser-based Terminus game using basic Linux CLI commands (ls, cd, pwd, cat) up to the midpoint and answer worksheet prompts.", link: "http://mprat.github.io/Terminus/", linkText: "Play Terminus CLI Game" },
+
+                // Unit 2
+                { id: "u2-01", unit: "unit2", section: "2.1", title: "Activity 2.1.1: 7 Steps of Hacking Sort", type: "Activity", desc: "Arrange the 7 steps of a typical digital attack in chronological order and discuss mitigation strategies." },
+                { id: "u2-02", unit: "unit2", section: "2.1", title: "Lab 2.1.1: Social Engineering Toolkit (SET) Simulation", type: "Lab", desc: "Inside the isolated Cyber Range VM, observe how SET clones login pages to demonstrate credential harvesting risks.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u2-03", unit: "unit2", section: "2.1", title: "Extension 2.1.1: Social Engineering PSA Video", type: "Project", desc: "Script, film, and edit a short Public Service Announcement demonstrating a social engineering tactic (vishing, tailgating, baiting) and how to stop it." },
+                { id: "u2-04", unit: "unit2", section: "2.2", title: "Activity 2.2.1: Google Phishing Quiz & Cornell Phish Bowl", type: "Activity", desc: "Complete the Google Phishing Quiz and analyze one real-world phishing email from the Cornell Phish Bowl to share with the class.", link: "https://phishingquiz.withgoogle.com/", linkText: "Take Google Phishing Quiz" },
+                { id: "u2-05", unit: "unit2", section: "2.2", title: "Activity 2.2.2: OSINT Report on Tony Stark", type: "Activity", desc: "Use Open Source Intelligence (OSINT) techniques in the Personal Data Challenge to gather target info and see how it fuels spear-phishing." },
+                { id: "u2-06", unit: "unit2", section: "2.2", title: "Project 2.2.3: 'Phishing Myself' OSINT Audit", type: "Project", desc: "Multi-day project: Audit your own (or an approved public figure's) digital footprint using legal OSINT tools and draft a mock spear-phishing awareness report." },
+                { id: "u2-07", unit: "unit2", section: "2.2", title: "Activity 2.2.4: SANS Clean Desk Policy Audit", type: "Classwork", desc: "Review the SANS Clean Desk Policy and identify all 10 physical/human security violations in the Messy Desk scenario." },
+
+                // Unit 3
+                { id: "u3-01", unit: "unit3", section: "3.1", title: "Activity 3.1.1: CVE Named Vulnerabilities Worksheet", type: "Classwork", desc: "Use the NIST National Vulnerability Database (NVD) to research major vulnerabilities (Heartbleed, Log4j, PrintNightmare) and assess severity." },
+                { id: "u3-02", unit: "unit3", section: "3.1", title: "Lab 3.1.2: MBSA Vulnerability Scan", type: "Lab", desc: "Run the Microsoft Baseline Security Analyzer (MBSA) on the Cyber Range Windows 7 VM to identify and mitigate insecure configurations.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u3-03", unit: "unit3", section: "3.1", title: "Extension 3.1.2: CIS Benchmark Selections Project", type: "Project", desc: "Act as high school IT security: Use CIS Windows 10 workstation benchmarks to recommend OS hardening policies for new teacher laptops." },
+                { id: "u3-04", unit: "unit3", section: "3.1", title: "Activity 3.1.3: Securing the System BINGO", type: "Activity", desc: "Reinforce host-based defense concepts including Least Privilege, User Access Control (UAC), 3-2-1 backups, and third-party app hardening." },
+                { id: "u3-05", unit: "unit3", section: "3.2", title: "Activity 3.2.1: My IoT Threat Model & Spoons Game", type: "Activity", desc: "Apply the 5 threat modeling questions to a personal smart device, then match IoT devices with real-world attack vectors in the IoT Spoons game." },
+
+                // Unit 4
+                { id: "u4-01", unit: "unit4", section: "4.1", title: "Activity 4.1.1: Binary Magic Trick & Decimal Conversion", type: "Classwork", desc: "Discover base-2 place values through the Binary Magic Card activity and complete the Binary-to-Decimal conversion worksheet." },
+                { id: "u4-02", unit: "unit4", section: "4.1", title: "Activity 4.1.2: ASCII to Hexadecimal Name Encoding", type: "Classwork", desc: "Use an ASCII lookup chart to translate and spell your name in base-16 hexadecimal digits.", link: "https://www.ascii-code.com/ASCII", linkText: "Open ASCII & Hex Chart" },
+                { id: "u4-03", unit: "unit4", section: "4.1", title: "Lab 4.1.3: Decoding with PicoCTF Gym Challenges", type: "Lab", desc: "Solve introductory encoding puzzles (Binary, Hex, Base64) in the Carnegie Mellon PicoCTF practice gym.", link: "https://picoctf.org/", linkText: "Launch PicoCTF" },
+                { id: "u4-04", unit: "unit4", section: "4.2", title: "Activity 4.2.1: Breaking Ciphers & Vigenère Try It", type: "Activity", desc: "Collaborate in small groups to crack Caesar, text-steganography, and transposition ciphers, then encrypt/decrypt messages using a Vigenère grid." },
+                { id: "u4-05", unit: "unit4", section: "4.2", title: "Lab 4.2.2: Steganography CTF Challenges", type: "Lab", desc: "Use steganography analysis tools (such as binwalk and steghide) on the Cyber Range to extract hidden flags from image files.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u4-06", unit: "unit4", section: "4.3", title: "Lab 4.3.1: Terminus Part 2 & grep File Search", type: "Lab", desc: "Complete the second half of the Terminus CLI adventure and practice filtering files using Linux grep and sort commands.", link: "http://mprat.github.io/Terminus/", linkText: "Play Terminus CLI Game" },
+                { id: "u4-07", unit: "unit4", section: "4.3", title: "Lab 4.3.2: Writing & Analyzing Bash Scripts in Linux", type: "Lab", desc: "Manually write and execute Bash shell scripts on your Kali VM, answer reflection questions, and build a custom automation script.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u4-08", unit: "unit4", section: "4.4", title: "Project 4.4.1: Privacy vs. Security Debate", type: "Project", desc: "Multi-day research & debate: Analyze the Apple vs. FBI encryption dispute, draft a team position paper, and argue Pro-Security or Pro-Privacy." },
+
+                // Unit 5
+                { id: "u5-01", unit: "unit5", section: "5.1", title: "Lab 5.1.1: Virtual PC Hardware Installation", type: "Lab", desc: "Use the Virtual Desktop simulator on the Windows 7 VM to properly install CPU, thermal paste, RAM, motherboard power, and external cables.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u5-02", unit: "unit5", section: "5.2", title: "Activity 5.2.1: Network Topology & Routing Puzzles", type: "Classwork", desc: "Trace packet delivery paths across hubs, switches, and routers on the Network Puzzles worksheet." },
+                { id: "u5-03", unit: "unit5", section: "5.2", title: "Lab 5.2.2: ARP Packet Capture with Wireshark", type: "Lab", desc: "Run a Wireshark capture while pinging a neighboring host on the Cyber Range to inspect live ARP queries and inspect the local ARP cache.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u5-04", unit: "unit5", section: "5.3", title: "Activity 5.3.1: Mobster Net Packet Delivery Simulation", type: "Activity", desc: "Simulate packet switching and invent a reliable delivery protocol (sequencing & acknowledgments) to transmit fragmented messages." },
+                { id: "u5-05", unit: "unit5", section: "5.3", title: "Lab 5.3.2: Network Traffic & TCP Handshake Analysis", type: "Lab", desc: "Inspect 4 Wireshark Pcap files on the Kali VM to identify TCP 3-way handshakes, protocols, and well-known virtual ports.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+
+                // Unit 6
+                { id: "u6-01", unit: "unit6", section: "6.1", title: "Project 6.1.1: Cyber Crime & Punishment Posters", type: "Project", desc: "Multi-day team research & presentation: Investigate an assigned cybercrime, analyze CFAA/US laws and ethical breaches, rank severity, and present a group poster." },
+
+                // Unit 7
+                { id: "u7-01", unit: "unit7", section: "7.1", title: "Activity 7.1.1: Web Recon with Google Dorks", type: "Activity", desc: "Construct advanced Google search operators (dorks) to achieve 6 recon search goals and translate 4 complex GHDB queries." },
+                { id: "u7-02", unit: "unit7", section: "7.2", title: "Lab 7.2.1: Domain Recon with WHOIS", type: "Lab", desc: "Investigate 7 domain names using WHOIS lookup tools to identify registrar details, contact records, and privacy mitigations against doxing/swatting.", link: "https://whois.domaintools.com", linkText: "Open DomainTools WHOIS" },
+                { id: "u7-03", unit: "unit7", section: "7.2", title: "Lab 7.2.2: DNS Recon with NsLookup", type: "Lab", desc: "Query DNS records (A, AAAA, MX, TXT) using the NsLookup CLI tool to map mail servers and IP infrastructure." },
+                { id: "u7-04", unit: "unit7", section: "7.3", title: "Activity 7.3.1: Infection Detection & Subnetting", type: "Activity", desc: "Use IP addresses and subnet masks to identify Network IDs, broadcast/loopback addresses, and determine how network segmentation contains malware." },
+                { id: "u7-05", unit: "unit7", section: "7.3", title: "Lab 7.3.2: Network Scanning with Nmap & Zenmap", type: "Lab", desc: "Perform host discovery, port scanning, and OS fingerprinting on the Cyber Range to enumerate active services and open ports.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+
+                // Unit 8
+                { id: "u8-01", unit: "unit8", section: "8.1", title: "Activity 8.1.1: CLI for Networking & Recon", type: "Activity", desc: "Apply network troubleshooting and recon commands (ifconfig, ping, ssh, nc/netcat, netstat) across virtual machines on the Cyber Range.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u8-02", unit: "unit8", section: "8.1", title: "Lab 8.1.2: SYN Flood DoS Attack Simulation", type: "Lab", desc: "Simulate a Denial of Service (DoS) SYN flood against a target web server in the Cyber Range to observe impact on Availability.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u8-03", unit: "unit8", section: "8.2", title: "Lab 8.2.1: ARP Spoofing & AiTM Attacks", type: "Lab", desc: "Demonstrate ARP cache poisoning and Adversary-in-the-Middle (AiTM) network sniffing on the Cyber Range and evaluate defenses.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u8-04", unit: "unit8", section: "8.3", title: "Lab 8.3.1: SSH Tunneling for Wireless Privacy", type: "Lab", desc: "Configure an encrypted SSH tunnel on the Cyber Range to understand how VPNs protect data against eavesdropping on untrusted networks.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u8-05", unit: "unit8", section: "8.4", title: "Lab 8.4.1: Exploring Metasploit & Payloads", type: "Lab", desc: "Use the Metasploit Framework inside the authorized Cyber Range scope to pair an exploit with a payload against a target Win7 VM.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u8-06", unit: "unit8", section: "8.4", title: "Lab 8.4.2: Exfiltration with Mimikatz & Post-Exploitation", type: "Lab", desc: "Simulate an attack chain using EternalBlue and Mimikatz to extract credential hashes, escalate privileges, and establish persistence.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u8-07", unit: "unit8", section: "8.4", title: "Lab 8.4.3: Threat Hunting & Hunting a Backdoor", type: "Lab", desc: "Use Windows Sysinternals (Process Explorer, Autoruns) and netstat to hunt down, analyze, and terminate a hidden backdoor process.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u8-08", unit: "unit8", section: "8.5", title: "Project 8.5.1: The Trial of EternalBlue", type: "Project", desc: "Multi-day mock trial & ethics debate: Research the EternalBlue/WannaCry incident, prepare a defense position narrative, and argue before the class jury." },
+
+                // Unit 9
+                { id: "u9-01", unit: "unit9", section: "9.1", title: "Lab 9.1.1: Exploring Browser Developer Tools", type: "Lab", desc: "Inspect webpage client/server behavior using View Page Source and Browser DevTools (Elements and Network tabs)." },
+                { id: "u9-02", unit: "unit9", section: "9.2", title: "Lab 9.2.1: Cookie Manipulation & Session Hijacking", type: "Lab", desc: "Use the OWASP Juice Shop environment on Kali Linux (or Google Gruyere) to inspect session cookies, expiration timestamps, and privilege escalation.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u9-03", unit: "unit9", section: "9.2", title: "Lab 9.2.2: Command Injection & Stored XSS", type: "Lab", desc: "Exploit unvalidated user input forms on the DVWA target in the Cyber Range to practice command injection and cross-site scripting.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" },
+                { id: "u9-04", unit: "unit9", section: "9.3", title: "Lab 9.3.1: Basic SQL Queries & SQL Injection", type: "Lab", desc: "Construct SQL queries, complete the interactive Hacksplaining SQL Injection walkthrough, and analyze conditional TRUE statements in Python.", link: "https://www.hacksplaining.com/exercises/sql-injection", linkText: "Launch Hacksplaining SQLi" },
+
+                // Unit 10
+                { id: "u10-01", unit: "unit10", section: "10.1", title: "Activity 10.1.1: Creating a Secure Key Exchange Method", type: "Activity", desc: "Collaborate in teams of 2-4 to design and defend a secure physical/symmetric key exchange protocol without interception." },
+                { id: "u10-02", unit: "unit10", section: "10.1", title: "Activity 10.1.2: Investigating RSA Keypairs", type: "Activity", desc: "Explore large prime number math, generate public/private RSA keypairs, and exchange encrypted messages with classmates." },
+                { id: "u10-03", unit: "unit10", section: "10.2", title: "Lab 10.2.1: Decrypting SSL Traffic in Wireshark", type: "Lab", desc: "Analyze an HTTPS/SSL packet capture on the Cyber Range and apply the session key to decrypt encrypted web traffic into plaintext.", link: "https://apps.cyber.org", linkText: "Open CYBER.ORG Range" }
+            ]
+        };
+
+        // =====================================================================
+        // 2. APPLICATION STATE & FIREBASE INITIALIZATION
+        // =====================================================================
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'cyber-scrum-default';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let db = null;
+        let auth = null;
+        let currentUser = null;
+        let currentUserId = null;
+
+        // State
+        let masterCurriculum = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
+        let allStudentBoards = {}; // Map of uid -> board document (for Teacher Dashboard)
+        let activeBoardOwnerId = null; // Either currentUserId or a student's uid when teacher inspects
+        let currentUnit = "unit1";
+        let currentMode = "student"; // 'student' | 'teacher'
+        let activeModalTaskId = null;
+
+        // Toast Helper (Never uses alert())
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            const colors = {
+                info: 'bg-slate-800 border-cyan-500/50 text-cyan-200',
+                success: 'bg-emerald-950/90 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/90 border-rose-500/50 text-rose-200'
+            };
+            toast.className = `px-4 py-3 rounded-xl border shadow-xl text-xs font-medium flex items-center gap-2 transition-all duration-300 ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid fa-circle-check"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        // Initialize Firebase Auth & Firestore Listeners
+        async function initApp() {
+            if (!firebaseConfig) {
+                // Fallback offline mode if run outside environment
+                currentUserId = "local-student-demo";
+                activeBoardOwnerId = currentUserId;
+                allStudentBoards[currentUserId] = createFreshStudentBoard(currentUserId, "Student Demo");
+                populateUnitDropdowns();
+                renderAllViews();
+                return;
+            }
+
+            try {
+                const app = initializeApp(firebaseConfig);
+                auth = getAuth(app);
+                db = getFirestore(app);
+
+                // If running inside the AI preview sandbox with a custom token, use it;
+                // otherwise wait for Google SSO login (or existing session).
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                }
+
+                // Always populate default units immediately so the dropdown is never empty before login
+                populateUnitDropdowns();
+                renderAllViews();
+
+                onAuthStateChanged(auth, async (user) => {
+                    const loginBanner = document.getElementById('google-login-banner');
+                    const btnSignIn = document.getElementById('btn-google-signin');
+                    const btnSignOut = document.getElementById('btn-google-signout');
+
+                    if (!user) {
+                        currentUser = null;
+                        currentUserId = null;
+                        activeBoardOwnerId = null;
+                        document.getElementById('student-name-display').textContent = "Not signed in";
+                        if (loginBanner) loginBanner.classList.remove('hidden');
+                        if (btnSignIn) btnSignIn.classList.remove('hidden');
+                        if (btnSignOut) btnSignOut.classList.add('hidden');
+                        populateUnitDropdowns();
+                        renderAllViews();
+                        return;
+                    }
+
+                    // User is signed in (via Google SSO or sandbox token)
+                    if (loginBanner) loginBanner.classList.add('hidden');
+                    if (btnSignIn) btnSignIn.classList.add('hidden');
+                    if (!user.isAnonymous && btnSignOut) btnSignOut.classList.remove('hidden');
+
+                    currentUser = user;
+                    currentUserId = user.uid;
+                    activeBoardOwnerId = currentUserId;
+                    document.getElementById('display-own-uid').textContent = user.email || currentUserId;
+
+                    await bootstrapDatabaseListeners();
+                });
+            } catch (err) {
+                console.error("Firebase init error:", err);
+                populateUnitDropdowns();
+                renderAllViews();
+                showToast("Connection issue: running in local preview mode.", "error");
+            }
+        }
+
+        // Google SSO Sign-In & Sign-Out Handlers
+        window.signInWithGoogle = async function() {
+            if (!auth) {
+                showToast("Paste your firebaseConfig keys first to enable Google Sign-In.", "error");
+                return;
+            }
+            try {
+                const provider = new GoogleAuthProvider();
+                provider.setCustomParameters({ prompt: 'select_account' });
+                await signInWithPopup(auth, provider);
+                showToast("Signed in with Google!", "success");
+            } catch (err) {
+                console.error("Google Sign-In error:", err);
+                if (err.code === 'auth/unauthorized-domain') {
+                    showToast("Add your github.io domain to Firebase Authorized Domains.", "error");
+                } else if (err.code === 'auth/operation-not-allowed') {
+                    showToast("Enable Google Sign-In in Firebase Authentication.", "error");
+                } else {
+                    showToast("Google Sign-In canceled or blocked.", "error");
+                }
+            }
+        };
+
+        window.signOutGoogle = async function() {
+            if (!auth) return;
+            try {
+                await signOut(auth);
+                showToast("Signed out.", "info");
+            } catch (err) {
+                console.error("Sign out error:", err);
+            }
+        };
+
+        // =====================================================================
+        // 3. FIRESTORE REAL-TIME SYNC (Follows Strict Path & Simple Query Rules)
+        // =====================================================================
+        async function bootstrapDatabaseListeners() {
+            if (!currentUser || !db) return;
+
+            // Public shared path for Master Curriculum & Student Boards so Teacher Dashboard can monitor all students
+            const curriculumDocRef = doc(db, 'artifacts', appId, 'public', 'data', 'curriculum', 'master');
+            const boardsCollectionRef = collection(db, 'artifacts', appId, 'public', 'data', 'studentBoards');
+
+            // 1. Ensure Master Curriculum exists in Firestore
+            try {
+                const currSnap = await getDoc(curriculumDocRef);
+                if (!currSnap.exists()) {
+                    await setDoc(curriculumDocRef, DEFAULT_CURRICULUM);
+                }
+            } catch (e) {
+                console.error("Error checking master curriculum:", e);
+            }
+
+            // 2. Listen to Master Curriculum changes in real-time
+            onSnapshot(curriculumDocRef, (snapshot) => {
+                if (snapshot.exists()) {
+                    const data = snapshot.data();
+                    if (data && data.units && Object.keys(data.units).length > 0) {
+                        masterCurriculum = data;
+                    }
+                    if (!masterCurriculum.units[currentUnit]) {
+                        const firstUnitKey = Object.keys(masterCurriculum.units)[0];
+                        if (firstUnitKey) currentUnit = firstUnitKey;
+                    }
+                    populateUnitDropdowns();
+                    renderAllViews();
+                }
+            }, (error) => {
+                console.error("Curriculum listener error:", error);
+                showToast("Firestore read blocked — check Firestore Rules & Authorized Domains.", "error");
+            });
+
+            // 3. Ensure current user has their own Student Board document (uses Google Display Name & Email!)
+            const myBoardRef = doc(db, 'artifacts', appId, 'public', 'data', 'studentBoards', currentUserId);
+            try {
+                const mySnap = await getDoc(myBoardRef);
+                const googleName = currentUser.displayName || currentUser.email || `Student (${currentUserId.slice(0, 5)})`;
+                const googleEmail = currentUser.email || '';
+
+                if (!mySnap.exists()) {
+                    const freshBoard = createFreshStudentBoard(currentUserId, googleName, googleEmail);
+                    await setDoc(myBoardRef, freshBoard);
+                    // Only prompt for a name if Google didn't provide a displayName
+                    if (!currentUser.displayName) {
+                        document.getElementById('profile-name-input').value = "";
+                        openProfileModal();
+                    }
+                } else if (googleEmail && !mySnap.data().email) {
+                    // Backfill email if board existed prior to Google SSO
+                    await setDoc(myBoardRef, { ...mySnap.data(), email: googleEmail }, { merge: true });
+                }
+            } catch (e) {
+                console.error("Error initializing student board:", e);
+            }
+
+            // 4. Listen to all Student Boards (Powers both own board & Teacher Dashboard)
+            onSnapshot(boardsCollectionRef, (querySnapshot) => {
+                const updatedMap = {};
+                querySnapshot.forEach((docSnap) => {
+                    updatedMap[docSnap.id] = docSnap.data();
+                });
+                allStudentBoards = updatedMap;
+                renderAllViews();
+            }, (error) => {
+                console.error("Boards listener error:", error);
+            });
+        }
+
+        function createFreshStudentBoard(uid, studentName, email = '') {
+            return {
+                uid: uid,
+                studentName: studentName,
+                email: email,
+                updatedAt: Date.now(),
+                progressMap: {}, // taskId -> { status, notes, feedback }
+                customTasks: []  // Student-added personal study items
+            };
+        }
+
+        // Merge Master Curriculum tasks with a specific student's progressMap
+        function getMergedTasksForBoard(boardData) {
+            if (!boardData) return [];
+            const progressMap = boardData.progressMap || {};
+            const masterTasks = masterCurriculum.tasks || [];
+            const customTasks = boardData.customTasks || [];
+
+            const mergedMaster = masterTasks.map(mTask => {
+                const userState = progressMap[mTask.id] || {};
+                return {
+                    ...mTask,
+                    status: userState.status || 'backlog',
+                    notes: userState.notes || '',
+                    feedback: userState.feedback || '',
+                    isCustom: false
+                };
+            });
+
+            const mergedCustom = customTasks.map(cTask => ({
+                ...cTask,
+                isCustom: true
+            }));
+
+            return [...mergedMaster, ...mergedCustom];
+        }
+
+        // Persist changes to Firestore for the currently active board
+        async function saveBoardToCloud(boardData) {
+            if (!boardData) return;
+            boardData.updatedAt = Date.now();
+            allStudentBoards[boardData.uid] = boardData;
+            renderAllViews();
+
+            if (!db || !currentUser) return;
+            try {
+                const boardRef = doc(db, 'artifacts', appId, 'public', 'data', 'studentBoards', boardData.uid);
+                await setDoc(boardRef, boardData);
+            } catch (err) {
+                console.error("Failed to save board:", err);
+                showToast("Error syncing changes to cloud.", "error");
+            }
+        }
+
+        async function saveMasterCurriculumToCloud() {
+            populateUnitDropdowns();
+            renderAllViews();
+            if (!db || !currentUser) return;
+            try {
+                const currRef = doc(db, 'artifacts', appId, 'public', 'data', 'curriculum', 'master');
+                await setDoc(currRef, masterCurriculum);
+                showToast("Curriculum published to all student boards!", "success");
+            } catch (err) {
+                console.error("Failed to publish curriculum:", err);
+                showToast("Error publishing curriculum.", "error");
+            }
+        }
+
+        // =====================================================================
+        // 4. UI RENDERING (STUDENT BOARD & TEACHER PORTAL)
+        // =====================================================================
+        function populateUnitDropdowns() {
+            const units = Object.values(masterCurriculum.units || {}).sort((a, b) => (a.order || 0) - (b.order || 0));
+            const selectors = ['unit-selector', 'new-task-unit', 'admin-task-unit'];
+
+            selectors.forEach(selId => {
+                const el = document.getElementById(selId);
+                if (!el) return;
+                const prevVal = el.value;
+                el.innerHTML = units.map(u => `<option value="${u.id}">${u.title}</option>`).join('');
+                if (units.some(u => u.id === prevVal)) {
+                    el.value = prevVal;
+                } else if (units.some(u => u.id === currentUnit)) {
+                    el.value = currentUnit;
+                }
+            });
+        }
+
+        function renderAllViews() {
+            const activeBoard = allStudentBoards[activeBoardOwnerId];
+            if (activeBoard) {
+                document.getElementById('student-name-display').textContent = activeBoard.studentName || 'Student';
+            }
+
+            // Show/hide inspection banner if Teacher is viewing another student's board
+            const inspectBanner = document.getElementById('teacher-inspect-banner');
+            if (activeBoardOwnerId && activeBoardOwnerId !== currentUserId && activeBoard) {
+                inspectBanner.classList.remove('hidden');
+                document.getElementById('inspect-student-name').textContent = activeBoard.studentName;
+                document.getElementById('inspect-student-id').textContent = `(${activeBoard.uid.slice(0, 8)}...)`;
+            } else {
+                inspectBanner.classList.add('hidden');
+            }
+
+            renderStudentBoard();
+            renderTeacherDashboard();
+            renderCurriculumManagerList();
+        }
+
+        function getTypeBadgeStyle(type) {
+            switch(type) {
+                case 'Project': return 'bg-rose-500/15 text-rose-300 border-rose-500/30';
+                case 'Lab': return 'bg-cyan-500/15 text-cyan-300 border-cyan-500/30';
+                case 'Activity': return 'bg-indigo-500/15 text-indigo-300 border-indigo-500/30';
+                case 'Classwork': return 'bg-emerald-500/15 text-emerald-300 border-emerald-500/30';
+                default: return 'bg-slate-700 text-slate-300 border-slate-600';
+            }
+        }
+
+        function renderStudentBoard() {
+            const cols = {
+                'backlog': document.getElementById('col-backlog'),
+                'in-progress': document.getElementById('col-in-progress'),
+                'review': document.getElementById('col-review'),
+                'complete': document.getElementById('col-complete')
+            };
+
+            Object.values(cols).forEach(col => col.innerHTML = '');
+
+            const unitMeta = masterCurriculum.units[currentUnit] || { title: "Unit", desc: "" };
+            document.getElementById('banner-title').textContent = unitMeta.title;
+            document.getElementById('banner-desc').textContent = unitMeta.desc;
+
+            const activeBoard = allStudentBoards[activeBoardOwnerId];
+            const tasks = getMergedTasksForBoard(activeBoard);
+            const unitTasks = tasks.filter(t => t.unit === currentUnit);
+
+            const counts = { 'backlog': 0, 'in-progress': 0, 'review': 0, 'complete': 0 };
+
+            unitTasks.forEach(task => {
+                const status = counts[task.status] !== undefined ? task.status : 'backlog';
+                counts[status]++;
+                cols[status].appendChild(createCardElement(task));
+            });
+
+            Object.keys(counts).forEach(status => {
+                document.getElementById(`count-${status}`).textContent = counts[status];
+                if (counts[status] === 0) {
+                    cols[status].innerHTML = `
+                        <div class="border-2 border-dashed border-slate-800 rounded-lg p-6 text-center text-xs text-slate-600 select-none">
+                            Drop assignments here
+                        </div>
+                    `;
+                }
+            });
+
+            const total = unitTasks.length;
+            const completed = counts['complete'];
+            const pct = total === 0 ? 0 : Math.round((completed / total) * 100);
+            document.getElementById('progress-bar').style.width = `${pct}%`;
+            document.getElementById('progress-text').textContent = `${pct}%`;
+        }
+
+        function createCardElement(task) {
+            const div = document.createElement('div');
+            div.className = "task-card bg-slate-900 border border-slate-700/80 hover:border-cyan-500/50 rounded-xl p-3.5 cursor-grab active:cursor-grabbing shadow-sm";
+            div.draggable = true;
+            div.dataset.id = task.id;
+
+            const badgeStyle = getTypeBadgeStyle(task.type);
+            const hasNotes = task.notes && task.notes.trim().length > 0;
+            const hasFeedback = task.feedback && task.feedback.trim().length > 0;
+
+            div.innerHTML = `
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[11px] font-bold mono text-slate-400 bg-slate-800 px-2 py-0.5 rounded border border-slate-700/60">
+                        Sec ${task.section}
+                    </span>
+                    <span class="text-[11px] font-medium px-2 py-0.5 rounded border ${badgeStyle}">
+                        ${task.type}
+                    </span>
+                </div>
+                <h4 class="text-sm font-semibold text-slate-100 leading-snug mb-1.5">${task.title}</h4>
+                <p class="text-xs text-slate-400 line-clamp-2 mb-3">${task.desc}</p>
+                <div class="flex items-center justify-between pt-2 border-t border-slate-800/80 text-[11px] text-slate-500">
+                    <div class="flex items-center gap-2">
+                        ${task.link ? `<span class="text-cyan-400" title="Includes external tool link"><i class="fa-solid fa-link"></i></span>` : ''}
+                        ${hasNotes ? `<span class="text-amber-400 flex items-center gap-1" title="Student notes attached"><i class="fa-regular fa-note-sticky"></i> Note</span>` : ''}
+                        ${hasFeedback ? `<span class="text-purple-400 flex items-center gap-1" title="Teacher feedback attached"><i class="fa-solid fa-comment-dots"></i> Feedback</span>` : ''}
+                    </div>
+                    <span class="text-slate-400 hover:text-cyan-400 font-medium flex items-center gap-1">
+                        Open <i class="fa-solid fa-chevron-right text-[9px]"></i>
+                    </span>
+                </div>
+            `;
+
+            div.addEventListener('dragstart', (e) => {
+                div.classList.add('dragging');
+                e.dataTransfer.setData('text/plain', task.id);
+                e.dataTransfer.effectAllowed = 'move';
+            });
+
+            div.addEventListener('dragend', () => {
+                div.classList.remove('dragging');
+                document.querySelectorAll('.kanban-col').forEach(c => c.classList.remove('drag-over'));
+            });
+
+            div.addEventListener('click', () => openTaskModal(task.id));
+            return div;
+        }
+
+        // =====================================================================
+        // 5. TEACHER DASHBOARD & CURRICULUM MANAGER RENDERERS
+        // =====================================================================
+        function renderTeacherDashboard() {
+            const boards = Object.values(allStudentBoards);
+            const tbody = document.getElementById('teacher-roster-tbody');
+            const reviewList = document.getElementById('review-queue-list');
+            if (!tbody || !reviewList) return;
+
+            tbody.innerHTML = '';
+            reviewList.innerHTML = '';
+
+            let totalReviewCount = 0;
+            let totalInProgressCount = 0;
+            let sumCompletionPct = 0;
+
+            boards.forEach(board => {
+                const merged = getMergedTasksForBoard(board);
+                const unitTasks = merged.filter(t => t.unit === currentUnit);
+
+                const counts = { backlog: 0, 'in-progress': 0, review: 0, complete: 0 };
+                unitTasks.forEach(t => {
+                    const st = counts[t.status] !== undefined ? t.status : 'backlog';
+                    counts[st]++;
+
+                    if (st === 'review') {
+                        const item = document.createElement('div');
+                        item.className = "bg-slate-900/90 border border-purple-500/30 rounded-lg p-3 flex flex-col justify-between gap-2 hover:border-purple-400 cursor-pointer transition";
+                        item.onclick = () => inspectStudentBoard(board.uid, t.id);
+                        item.innerHTML = `
+                            <div>
+                                <div class="flex items-center justify-between text-[11px] text-purple-300 font-semibold mb-1">
+                                    <span><i class="fa-solid fa-user mr-1"></i>${board.studentName}</span>
+                                    <span class="mono">Sec ${t.section}</span>
+                                </div>
+                                <div class="text-xs font-bold text-white line-clamp-1">${t.title}</div>
+                                ${t.notes ? `<p class="text-[11px] text-slate-400 italic mt-1 line-clamp-1">"${t.notes}"</p>` : ''}
+                            </div>
+                            <div class="text-[11px] text-cyan-400 font-medium flex items-center justify-end gap-1">
+                                Review & Sign Off <i class="fa-solid fa-arrow-right text-[10px]"></i>
+                            </div>
+                        `;
+                        reviewList.appendChild(item);
+                    }
+                });
+
+                totalReviewCount += counts.review;
+                totalInProgressCount += counts['in-progress'];
+                const pct = unitTasks.length === 0 ? 0 : Math.round((counts.complete / unitTasks.length) * 100);
+                sumCompletionPct += pct;
+
+                const tr = document.createElement('tr');
+                tr.className = "hover:bg-slate-800/40 transition";
+                tr.innerHTML = `
+                    <td class="py-3.5 px-4">
+                        <div class="font-semibold text-white flex items-center gap-2">
+                            ${board.studentName}
+                            ${board.uid === currentUserId ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-cyan-500/20 text-cyan-300">You</span>' : ''}
+                        </div>
+                        <div class="text-[11px] mono text-slate-400">${board.email || board.uid}</div>
+                    </td>
+                    <td class="py-3.5 px-4 mono text-slate-400">${counts.backlog}</td>
+                    <td class="py-3.5 px-4 mono text-amber-300 font-semibold">${counts['in-progress']}</td>
+                    <td class="py-3.5 px-4">
+                        <span class="px-2 py-0.5 rounded-full text-xs mono font-bold ${counts.review > 0 ? 'bg-purple-500/20 text-purple-300 border border-purple-500/30' : 'text-slate-500'}">
+                            ${counts.review}
+                        </span>
+                    </td>
+                    <td class="py-3.5 px-4 mono text-emerald-400 font-semibold">${counts.complete} / ${unitTasks.length}</td>
+                    <td class="py-3.5 px-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-24 bg-slate-700 rounded-full h-2 overflow-hidden">
+                                <div class="bg-emerald-400 h-2 rounded-full" style="width: ${pct}%"></div>
+                            </div>
+                            <span class="text-xs mono text-slate-300">${pct}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-4 text-right">
+                        <button onclick="inspectStudentBoard('${board.uid}')" class="bg-slate-800 hover:bg-cyan-600 text-slate-200 hover:text-white text-xs font-medium px-3 py-1.5 rounded-lg border border-slate-700 transition">
+                            Open Board
+                        </button>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+
+            if (totalReviewCount === 0) {
+                reviewList.innerHTML = `<div class="col-span-full text-xs text-slate-400 py-2">No student assignments are currently waiting in "Ready for Review" for this unit.</div>`;
+            }
+
+            document.getElementById('kpi-total-students').textContent = boards.length;
+            document.getElementById('kpi-review-count').textContent = totalReviewCount;
+            document.getElementById('kpi-progress-count').textContent = totalInProgressCount;
+            document.getElementById('kpi-avg-completion').textContent = boards.length === 0 ? '0%' : `${Math.round(sumCompletionPct / boards.length)}%`;
+        }
+
+        function renderCurriculumManagerList() {
+            const listEl = document.getElementById('admin-curriculum-list');
+            if (!listEl) return;
+            const tasks = (masterCurriculum.tasks || []).filter(t => t.unit === currentUnit);
+
+            if (tasks.length === 0) {
+                listEl.innerHTML = `<div class="text-sm text-slate-500 text-center py-8 border border-dashed border-slate-700 rounded-xl">No assignments in this unit yet. Use the form on the left to add one!</div>`;
+                return;
+            }
+
+            listEl.innerHTML = tasks.map(t => `
+                <div class="bg-slate-900/90 border border-slate-700/80 rounded-xl p-4 flex items-start justify-between gap-4">
+                    <div>
+                        <div class="flex items-center gap-2 mb-1">
+                            <span class="text-xs font-bold mono text-cyan-400 bg-slate-800 px-2 py-0.5 rounded">Sec ${t.section}</span>
+                            <span class="text-xs font-medium px-2 py-0.5 rounded border ${getTypeBadgeStyle(t.type)}">${t.type}</span>
+                            ${t.link ? `<a href="${t.link}" target="_blank" class="text-xs text-cyan-400 hover:underline"><i class="fa-solid fa-link"></i> Resource</a>` : ''}
+                        </div>
+                        <h4 class="text-sm font-bold text-white">${t.title}</h4>
+                        <p class="text-xs text-slate-400 mt-1">${t.desc}</p>
+                    </div>
+                    <button onclick="deleteMasterTask('${t.id}')" title="Remove assignment from curriculum" class="text-slate-500 hover:text-rose-400 p-1.5 transition">
+                        <i class="fa-solid fa-trash-can"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+
+        // =====================================================================
+        // 6. INTERACTIVE HANDLERS (DRAG/DROP, MODALS, ADMIN ACTIONS)
+        // =====================================================================
+        function setupDragAndDrop() {
+            const columns = document.querySelectorAll('.kanban-col');
+            columns.forEach(col => {
+                col.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'move';
+                    col.classList.add('drag-over');
+                });
+
+                col.addEventListener('dragleave', () => {
+                    col.classList.remove('drag-over');
+                });
+
+                col.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    col.classList.remove('drag-over');
+                    const taskId = e.dataTransfer.getData('text/plain');
+                    const newStatus = col.dataset.status;
+                    updateTaskState(taskId, { status: newStatus });
+                });
+            });
+        }
+
+        function updateTaskState(taskId, updates) {
+            const board = allStudentBoards[activeBoardOwnerId];
+            if (!board) return;
+
+            if (taskId.startsWith('custom-')) {
+                const cTask = (board.customTasks || []).find(t => t.id === taskId);
+                if (cTask) Object.assign(cTask, updates);
+            } else {
+                if (!board.progressMap) board.progressMap = {};
+                if (!board.progressMap[taskId]) board.progressMap[taskId] = { status: 'backlog', notes: '', feedback: '' };
+                Object.assign(board.progressMap[taskId], updates);
+            }
+
+            saveBoardToCloud(board);
+        }
+
+        // Navigation & Mode Switching
+        window.requestTeacherAccess = function() {
+            if (isTeacherAuthenticated) {
+                switchAppMode('teacher');
+                return;
+            }
+            document.getElementById('teacher-pin-input').value = '';
+            document.getElementById('teacher-pin-error').classList.add('hidden');
+            document.getElementById('teacher-pin-modal').classList.remove('hidden');
+            setTimeout(() => document.getElementById('teacher-pin-input').focus(), 50);
+        };
+
+        window.closeTeacherPinModal = function() {
+            document.getElementById('teacher-pin-modal').classList.add('hidden');
+        };
+
+        window.verifyTeacherPin = function(e) {
+            e.preventDefault();
+            const entered = document.getElementById('teacher-pin-input').value.trim();
+            if (entered === TEACHER_PIN) {
+                isTeacherAuthenticated = true;
+                const lockIcon = document.getElementById('teacher-lock-icon');
+                if (lockIcon) lockIcon.className = "fa-solid fa-chalkboard-user";
+                closeTeacherPinModal();
+                showToast("Teacher Portal unlocked.", "success");
+                switchAppMode('teacher');
+            } else {
+                document.getElementById('teacher-pin-error').classList.remove('hidden');
+                document.getElementById('teacher-pin-input').value = '';
+                document.getElementById('teacher-pin-input').focus();
+            }
+        };
+
+        window.switchAppMode = function(mode) {
+            if (mode === 'teacher' && !isTeacherAuthenticated) {
+                requestTeacherAccess();
+                return;
+            }
+            currentMode = mode;
+            const studentView = document.getElementById('student-view');
+            const teacherView = document.getElementById('teacher-view');
+            const studentControls = document.getElementById('student-header-controls');
+
+            const btnStudent = document.getElementById('btn-mode-student');
+            const btnTeacher = document.getElementById('btn-mode-teacher');
+            const mobStudent = document.getElementById('mobile-btn-student');
+            const mobTeacher = document.getElementById('mobile-btn-teacher');
+
+            if (mode === 'teacher') {
+                studentView.classList.add('hidden');
+                studentControls.classList.add('hidden');
+                teacherView.classList.remove('hidden');
+
+                btnTeacher.className = "px-3 py-1.5 text-xs font-semibold rounded-md bg-cyan-600 text-white transition flex items-center gap-1.5";
+                btnStudent.className = "px-3 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition flex items-center gap-1.5";
+                mobTeacher.className = "px-2.5 py-1 text-xs font-semibold rounded-md bg-cyan-600 text-white";
+                mobStudent.className = "px-2.5 py-1 text-xs font-semibold rounded-md text-slate-400 hover:text-white";
+            } else {
+                teacherView.classList.add('hidden');
+                studentView.classList.remove('hidden');
+                studentControls.classList.remove('hidden');
+
+                btnStudent.className = "px-3 py-1.5 text-xs font-semibold rounded-md bg-cyan-600 text-white transition flex items-center gap-1.5";
+                btnTeacher.className = "px-3 py-1.5 text-xs font-semibold rounded-md text-slate-400 hover:text-white transition flex items-center gap-1.5";
+                mobStudent.className = "px-2.5 py-1 text-xs font-semibold rounded-md bg-cyan-600 text-white";
+                mobTeacher.className = "px-2.5 py-1 text-xs font-semibold rounded-md text-slate-400 hover:text-white";
+            }
+            renderAllViews();
+        };
+
+        window.switchTeacherTab = function(tabName) {
+            const rosterPanel = document.getElementById('teacher-roster-panel');
+            const currPanel = document.getElementById('teacher-curriculum-panel');
+            const tabRoster = document.getElementById('tab-teacher-roster');
+            const tabCurr = document.getElementById('tab-teacher-curriculum');
+
+            if (tabName === 'curriculum') {
+                rosterPanel.classList.add('hidden');
+                currPanel.classList.remove('hidden');
+                tabCurr.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-600 text-white transition flex items-center gap-2";
+                tabRoster.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 hover:text-white transition flex items-center gap-2";
+            } else {
+                currPanel.classList.add('hidden');
+                rosterPanel.classList.remove('hidden');
+                tabRoster.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-cyan-600 text-white transition flex items-center gap-2";
+                tabCurr.className = "px-4 py-2 rounded-lg text-sm font-semibold bg-slate-800 text-slate-300 hover:text-white transition flex items-center gap-2";
+            }
+        };
+
+        window.inspectStudentBoard = function(studentUid, openTaskIdAfter = null) {
+            activeBoardOwnerId = studentUid;
+            switchAppMode('student');
+            if (openTaskIdAfter) {
+                openTaskModal(openTaskIdAfter);
+            }
+        };
+
+        window.exitStudentInspection = function() {
+            activeBoardOwnerId = currentUserId;
+            switchAppMode('teacher');
+        };
+
+        // Unit Dropdown Change
+        document.getElementById('unit-selector').addEventListener('change', (e) => {
+            currentUnit = e.target.value;
+            renderAllViews();
+        });
+
+        // Task Details Modal
+        window.openTaskModal = function(taskId) {
+            const activeBoard = allStudentBoards[activeBoardOwnerId];
+            const tasks = getMergedTasksForBoard(activeBoard);
+            const task = tasks.find(t => t.id === taskId);
+            if (!task) return;
+
+            activeModalTaskId = taskId;
+            document.getElementById('modal-section').textContent = `Section ${task.section}`;
+            document.getElementById('modal-type').textContent = task.type;
+            document.getElementById('modal-title').textContent = task.title;
+            document.getElementById('modal-desc').textContent = task.desc;
+            document.getElementById('modal-notes').value = task.notes || '';
+            document.getElementById('modal-feedback').value = task.feedback || '';
+
+            const linkContainer = document.getElementById('modal-link-container');
+            if (task.link) {
+                linkContainer.classList.remove('hidden');
+                document.getElementById('modal-link').href = task.link;
+                document.getElementById('modal-link-text').textContent = task.linkText || 'Open Resource';
+            } else {
+                linkContainer.classList.add('hidden');
+            }
+
+            // Lock the Teacher Feedback field unless Teacher Portal is unlocked
+            const feedbackInput = document.getElementById('modal-feedback');
+            if (isTeacherAuthenticated) {
+                feedbackInput.readOnly = false;
+                feedbackInput.placeholder = "Instructor comments or sign-off notes...";
+                feedbackInput.classList.remove('opacity-70', 'cursor-not-allowed');
+            } else {
+                feedbackInput.readOnly = true;
+                feedbackInput.placeholder = "Only your teacher can edit feedback.";
+                feedbackInput.classList.add('opacity-70', 'cursor-not-allowed');
+            }
+
+            document.getElementById('task-modal').classList.remove('hidden');
+        };
+
+        window.closeTaskModal = function() {
+            document.getElementById('task-modal').classList.add('hidden');
+            activeModalTaskId = null;
+        };
+
+        window.moveTaskFromModal = function(newStatus) {
+            if (!activeModalTaskId) return;
+            const notes = document.getElementById('modal-notes').value;
+            const feedback = document.getElementById('modal-feedback').value;
+            updateTaskState(activeModalTaskId, { status: newStatus, notes, feedback });
+            closeTaskModal();
+        };
+
+        window.saveTaskModalDetails = function() {
+            if (!activeModalTaskId) return;
+            const notes = document.getElementById('modal-notes').value;
+            const feedback = document.getElementById('modal-feedback').value;
+            updateTaskState(activeModalTaskId, { notes, feedback });
+            closeTaskModal();
+            showToast("Card notes & feedback saved.", "success");
+        };
+
+        // Student Personal Study Task Modal
+        window.openNewTaskModal = function() {
+            document.getElementById('new-task-unit').value = currentUnit;
+            document.getElementById('new-task-modal').classList.remove('hidden');
+        };
+
+        window.closeNewTaskModal = function() {
+            document.getElementById('new-task-modal').classList.add('hidden');
+            document.getElementById('new-task-form').reset();
+        };
+
+        window.handleCreatePersonalTask = function(e) {
+            e.preventDefault();
+            const title = document.getElementById('new-task-title').value.trim();
+            const unit = document.getElementById('new-task-unit').value;
+            const type = document.getElementById('new-task-type').value;
+            const desc = document.getElementById('new-task-desc').value.trim() || "Student-added study item.";
+            if (!title) return;
+
+            const board = allStudentBoards[activeBoardOwnerId];
+            if (!board) return;
+            if (!board.customTasks) board.customTasks = [];
+
+            board.customTasks.push({
+                id: 'custom-' + Date.now(),
+                unit,
+                section: "Personal",
+                title,
+                type,
+                status: 'backlog',
+                desc,
+                notes: "",
+                feedback: ""
+            });
+
+            currentUnit = unit;
+            document.getElementById('unit-selector').value = unit;
+            saveBoardToCloud(board);
+            closeNewTaskModal();
+            showToast("Personal study task added!", "success");
+        };
+
+        // Profile Name Modal
+        window.openProfileModal = function() {
+            const activeBoard = allStudentBoards[activeBoardOwnerId];
+            if (activeBoard) {
+                document.getElementById('profile-name-input').value = activeBoard.studentName || '';
+            }
+            document.getElementById('profile-modal').classList.remove('hidden');
+        };
+
+        window.closeProfileModal = function() {
+            document.getElementById('profile-modal').classList.add('hidden');
+        };
+
+        window.handleSaveProfileName = function(e) {
+            e.preventDefault();
+            const newName = document.getElementById('profile-name-input').value.trim();
+            if (!newName) return;
+
+            const board = allStudentBoards[activeBoardOwnerId];
+            if (board) {
+                board.studentName = newName;
+                saveBoardToCloud(board);
+                showToast(`Board name updated to ${newName}`, "success");
+            }
+            closeProfileModal();
+        };
+
+        // Curriculum Manager Admin Actions
+        window.handleAddUnit = function(e) {
+            e.preventDefault();
+            const title = document.getElementById('admin-unit-title').value.trim();
+            const desc = document.getElementById('admin-unit-desc').value.trim();
+            if (!title) return;
+
+            const unitId = 'unit-' + Date.now();
+            const order = Object.keys(masterCurriculum.units || {}).length + 1;
+            masterCurriculum.units[unitId] = { id: unitId, order, title, desc };
+
+            currentUnit = unitId;
+            e.target.reset();
+            saveMasterCurriculumToCloud();
+        };
+
+        window.handleAddCurriculumTask = function(e) {
+            e.preventDefault();
+            const unit = document.getElementById('admin-task-unit').value;
+            const section = document.getElementById('admin-task-section').value.trim();
+            const type = document.getElementById('admin-task-type').value;
+            const title = document.getElementById('admin-task-title').value.trim();
+            const desc = document.getElementById('admin-task-desc').value.trim();
+            const link = document.getElementById('admin-task-link').value.trim();
+            const linkText = document.getElementById('admin-task-link-text').value.trim();
+
+            if (!title || !unit) return;
+
+            const newTask = {
+                id: 'curr-' + Date.now(),
+                unit,
+                section,
+                title,
+                type,
+                desc
+            };
+            if (link) {
+                newTask.link = link;
+                newTask.linkText = linkText || "Open Resource";
+            }
+
+            if (!masterCurriculum.tasks) masterCurriculum.tasks = [];
+            masterCurriculum.tasks.push(newTask);
+
+            currentUnit = unit;
+            e.target.reset();
+            saveMasterCurriculumToCloud();
+        };
+
+        window.deleteMasterTask = function(taskId) {
+            masterCurriculum.tasks = (masterCurriculum.tasks || []).filter(t => t.id !== taskId);
+            saveMasterCurriculumToCloud();
+        };
+
+        window.resetToDefaultCurriculum = function() {
+            masterCurriculum = JSON.parse(JSON.stringify(DEFAULT_CURRICULUM));
+            currentUnit = "unit1";
+            saveMasterCurriculumToCloud();
+        };
+
+        // Boot App
+        window.addEventListener('DOMContentLoaded', () => {
+            setupDragAndDrop();
+            initApp();
+        });
+    </script>
+</body>
+</html>
