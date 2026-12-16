@@ -598,9 +598,9 @@
         // =====================================================================
         // 0. TEACHER & CLASSROOM ACCESS CONFIG (Customize before going live!)
         // =====================================================================
-        const TEACHER_PIN = "2026";
+        const TEACHER_PIN = "122207";
         const CLASS_JOIN_CODE = "CYBER2026"; // Students can enter this OR use ?code=CYBER2026 in the URL
-        const ALLOWED_EMAIL_DOMAIN = "";     // Optional: e.g., "yourschooldistrict.org" (leave "" to allow any Google login)
+        const ALLOWED_EMAIL_DOMAIN = "monroelocalschools.com";     // Optional: e.g., "yourschooldistrict.org" (leave "" to allow any Google login)
 
         let isTeacherAuthenticated = false;
         let isClassCodeVerified = false;
