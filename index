@@ -755,7 +755,15 @@
         // 2. APPLICATION STATE & FIREBASE INITIALIZATION
         // =====================================================================
         const appId = typeof __app_id !== 'undefined' ? __app_id : 'cyber-scrum-default';
-        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+        const firebaseConfig = {
+  apiKey: "AIzaSyBuyVeuSUp1MGIbP_lC-R2rLeTEeV668KM",
+  authDomain: "cyber-scrum-board.firebaseapp.com",
+  projectId: "cyber-scrum-board",
+  storageBucket: "cyber-scrum-board.firebasestorage.app",
+  messagingSenderId: "410213268829",
+  appId: "1:410213268829:web:2671a234aec38fa9b9fcb4",
+  measurementId: "G-EZ7DYKJTC0"
+};
 
         let db = null;
         let auth = null;
